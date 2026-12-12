@@ -1,5 +1,5 @@
 # Vancomycin Dosing under Different Conditions
-
+## STAT1560 Final Projeet | December 2026
 This project will simulate three vancomycin dosing conditions in a virtual population built from NHANES and compare how often each condition maintains the target exposure range. The goal is to see which strategy keeps the most patients in the therapeutic exposure range, and how that varies by age, sex, BMI category, and renal function.
 
 
@@ -72,7 +72,7 @@ Vancomycin is an antibiotic used for serious gram-positive infections such as MR
 - A bar chart of exposure category by strategy, grouped by renal function
 - A density plot of AUC by strategy with the therapeutic window marked
 
-## Project structure
+## Project structure (still working)
 
 ```
 vancomycin-dosing/
@@ -82,28 +82,15 @@ vancomycin-dosing/
 └── data/                  # (if any local files are used)
 ```
 
-## How to run
-
-1. Install the required packages:
-
-   ```r
-   install.packages(c("tidyverse", "nhanesA"))
-   ```
-
-2. Open the RStudio project and run the scripts in order:
-
-   ```r
-   source("01_cohort.R")
-   source("02_virtual_cohort.R")
-   ```
-
 An internet connection is needed the first time, because NHANES tables are downloaded from the CDC. Scripts use `set.seed()` so random results are reproducible.
 
 ## Status
 
-Work in progress. The cohort, PK parameter, virtual cohort, dosing, concentration, AUC, and exposure functions are written and tested on example patients. Still to do: full simulation across all patients and strategies, steady-state handling for patients with very low clearance, `Theoph` validation, summary tables and plots, and sensitivity analysis.
+Work in progress. The cohort, PK parameter, virtual cohort, dosing, concentration, AUC, and exposure functions are written and tested on example patients. 
+Still to do: full simulation across all patients and strategies, steady-state handling for patients with very low clearance, `Theoph` validation, summary tables and plots, and sensitivity analysis.
 
 ## References
+# working on them
 
 - NHANES, National Center for Health Statistics, CDC. https://wwwn.cdc.gov/nchs/nhanes
 - Paul, A. *Mastering Health Data Science Using R.* https://alicepaul.github.io/health-data-science-using-r/
