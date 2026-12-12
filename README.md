@@ -1,5 +1,5 @@
 # Vancomycin Dosing under Different Conditions
-## STAT1560 Final Projeet | December 2026
+## STAT1560 Final Project | December 2026
 This project will simulate three vancomycin dosing conditions in a virtual population built from NHANES and compare how often each condition maintains the target exposure range. The goal is to see which strategy keeps the most patients in the therapeutic exposure range, and how that varies by age, sex, BMI category, and renal function.
 
 
