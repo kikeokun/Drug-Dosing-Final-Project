@@ -117,11 +117,65 @@ auc(c_test, t)
 exposure <- function(auc, low = 400, high = 600) {
   case_when(
     auc < low ~ "Low",
-    auc <= high ~ "Target Range",
-    T ~ "High") |> factor(levels = c("Low", "Target Range", "High"))
+    auc <= high ~ "Target",
+    T ~ "High") |> factor(levels = c("Low", "Target", "High"))
 }
 
-exposure(c(214, 560))
+# function finds steady state for each patient instead of using a fixed window, 
+# which fixes the problem with slow-clearing patients.
+sim_patient <- function(cl, vd, dose, interval) {
+  t_half <- log(2) * vd / cl # half-life in hours
+  start  <- ceiling(7 * t_half / interval) * interval 
+  # about 7 half-lives, on a dose time  
+  time   <- seq(start, start + interval, by = 0.1) 
+  # one full dosing interval
+  c <- conc(cl, vd, dose, interval, time)
+  
+  tibble(
+    auc24  = auc(c, time) * 24 / interval,  # scaled to a 24-hour exposure
+    peak   = max(c),
+    trough = min(c)
+  )
+}
+
+sim_patient(cl = 4.35, vd = 56, dose = 1200, interval = 12)
+
+run_strategy <- function(virtual, strategy) {
+  regimen <- dosing(strategy, virtual$wt, virtual$crcl)
+  
+  virtual %>%
+    bind_cols(regimen) %>%
+    mutate(sim = pmap(list(cl, vd, dose, interval), sim_patient)) %>%
+    unnest(sim) %>%
+    mutate(strategy = strategy,
+           exposure = exposure(auc24))
+}
+
+set.seed(1560)
+virtual <- virtual_coh(cohort2, n = 2000, cv = 0.3)
+
+test <- run_strategy(head(virtual, 20), "fixed")
+test %>% select(age, wt, crcl, dose, interval, auc24, exposure)
+
+fixed <- run_strategy(virtual, "fixed")
+weight <- run_strategy(virtual, "weight")
+renal  <- run_strategy(virtual, "renal")
+
+results <- bind_rows(fixed, weight, renal)
+
+dim(results)
+count(results, strategy, exposure) # identify the number of patients in each exposure group
+
+sum_table <- function(results, by) {
+  results %>%
+    count(strategy, across(all_of(by)), exposure) %>%
+    group_by(strategy, across(all_of(by))) %>%
+    mutate(pct = round(100 * n / sum(n), 1)) %>%
+    ungroup()
+}
+
+sum_table(results, by = "renal_cat")
+
 # REMAINING TASKS:
 # Still have to finish steps 6&7; before I can make the tables, chart, and plot
 # Also need to do Validation with Theoph, checking that my concentration  
