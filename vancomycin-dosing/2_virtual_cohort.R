@@ -16,9 +16,113 @@ vrtl <- cohort2 |> slice_sample(n = 1500, replace = T)
 # their vancomycin clearance (CL) and volume of distribution (Vd)
 # go back and add the roxygen comments
 
+# STEP 3: Build virtual patient cohort by resampling NHANES roaw and adding
+# random variability to Vd and clearance
 pk_parameters <- function(crcl, wt) {
   cl_ml_min <- .689 * crcl + 3.66 # clearance in mL/min
   cl <- cl_ml_min * 60 / 1000 # coversion to L/hr
   vd <- .7 * wt # Vd in liters
   tibble(cl = cl, vd = vd)
 }
+
+# clearance uses a published relationship between vancomycin clearance and 
+# creatinine clearance: Standard Linear Regression (Matzke / Classic PK Model)
+# volume uses .7 L/kg: standard population estimate for volume of distribution
+
+# testing on an average patient
+pk_parameters(crcl = 100, wt = 80)
+
+# making sure two patients with identical clearance aren't mistaken
+virtual_coh <- function(cohort, n, cv = 0.3) { # cv = .3 is 30% variability
+  sdlog <- sqrt(log(1 + cv^2)) # done so variability doesn't shift typical vals
+  
+  cohort |>
+    slice_sample(n = n, replace = TRUE) |>
+    mutate(
+      pk = map2(crcl, wt, pk_parameters),
+      pk_id = row_number()
+    ) |>
+    unnest(pk) |>
+    mutate(
+      cl = cl * rlnorm(n(), meanlog = -sdlog^2 / 2, sdlog = sdlog),
+      vd = vd * rlnorm(n(), meanlog = -sdlog^2 / 2, sdlog = sdlog)
+    ) |>
+    select(-pk_id)
+}
+
+# test the virtual cohort
+set.seed(1560)
+virtual <- virtual_coh(cohort2, n = 2000, cv = .3)
+summary(virtual$cl)
+
+# STEP 4: Simulate the one-compartment model for each patient under each
+# dosing strategy
+
+# make a dosing() function that take the strategy name and reurns the dose and
+# interval for each patient
+dosing <- function(strategy, wt, crcl) {
+  if(strategy == "fixed") {
+    dose <- rep(1000, length(wt))
+    interval <- rep(12, length(wt)) # 1000 mg every 12 hrs
+  } else if(strategy == "weight") {
+    dose <- 15 * wt
+    interval <- rep(12, length(wt)) # 15 mg/kg every 12 hrs
+  } else if(strategy == "renal") {
+    dose <-  15 * wt
+    interval <- case_when( # 15 mg/kg with an interval set by crcl
+      crcl >= 90 ~ 12,
+      crcl >= 50 ~ 24,
+      T ~ 48) # renal cutoffs and intervals will change!! (estimated values)
+  } else {stop("the strategy MUSt be 'fixed', 'weight', or 'renal'")}
+  tibble(dose = dose, interval = interval)
+}
+
+# testing with made-up patients to verify functionality
+dosing("renal", wt = 80, crcl = 100)
+dosing("weight", wt = 45, crcl = 40) # math verification based on equations
+
+
+# STEP 5: Compute the Outputs
+# make the drug concentration function, which given tha conc in the patient's
+# blookd at a given time after dosing begins
+
+conc <- function(cl, vd, dose, interval, time) {
+  Ke <- cl/vd # elimination rate constant per hr
+  
+  sapply(time, function(t) { # basically after enough doses, the concentrations 
+    # level off at steady state
+    dose_times <- seq(0, t, by = interval) # every dose given up til time "t"
+    sum((dose/vd) * exp(-Ke * (t - dose_times)))}) # each dose adds dose/vd mg/L
+  # to the blood, and the amount decays exponentially  at Ke
+}
+
+# test with the same patient from above, including the outputs of dosing
+conc(cl = 4.35, vd = 56, dose = 1200, interval = 12, time = c(0, 6, 12))
+
+# total drug exposure over time: AUC or area under the curve basically tells
+# you the total systemic exposure to a drug over a specific period of time
+
+auc <- function(conc, time) {
+  sum(diff(time) * (head(conc, -1) + tail(conc, -1)) / 2)
+} 
+# diff(time) let's us know the widht of each step in time
+# head() and tail() line up each concentration with the next
+
+# test on same patient with target AUC over 24hr at steady state
+t <- seq(120, 144, by = 0.1) # assumes SS; would fail in poor kidney fn patients
+c_test <- conc(cl = 4.35, vd = 56, dose = 1200, interval = 12, time = t)
+auc(c_test, t)
+
+# exposure function labels each auc based on the established 400-600mg*h/L window
+exposure <- function(auc, low = 400, high = 600) {
+  case_when(
+    auc < low ~ "Low",
+    auc <= high ~ "Target Range",
+    T ~ "High") |> factor(levels = c("Low", "Target Range", "High"))
+}
+
+exposure(c(214, 560))
+# REMAINING TASKS:
+# Still have to finish steps 6&7; before I can make the tables, chart, and plot
+# Also need to do Validation with Theoph, checking that my concentration  
+# function makes a true curve.

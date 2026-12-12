@@ -14,7 +14,7 @@ library(nhanesA)
 # BMXBMI: BMI
 # LBXSCR: Serum Creatinine (mg/dL)
 
-# STEP ONE
+# STEP 1: Clean and create complete adult data
 # pull survey data from august 2021-2023
 demo <- nhanes("DEMO_L") # makes table of the demographic information
 c("SEQN", "RIDAGEYR", "RIAGENDR") %in% names(demo) # checks for age and sex
@@ -49,7 +49,7 @@ cohort_raw_data <- cohort_raw_data |> rename(id = SEQN,        # ID
 cohort <- cohort_raw_data |> filter(age >= 18) |> drop_na()
 summary(cohort)
 
-# STEP TWO
+# STEP 2: Derive covariates: BMI category and Creatinine clearance
 # sorting by BMI category
 cohort <- cohort |>
   mutate(bmi_cat = case_when(
