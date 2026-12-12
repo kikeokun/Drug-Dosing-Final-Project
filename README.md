@@ -94,6 +94,5 @@ Still to do: full simulation across all patients and strategies, steady-state ha
 
 - NHANES, National Center for Health Statistics, CDC. https://wwwn.cdc.gov/nchs/nhanes
 - Paul, A. *Mastering Health Data Science Using R.* https://alicepaul.github.io/health-data-science-using-r/
-- Cockcroft DW, Gault MH. Prediction of creatinine clearance from serum creatinine. *Nephron.* 1976.
-- Vancomycin clearance equation: Matzke et al., 1984 *(verify citation and values)*
-- Renal dosing guideline for interval cutoffs: *(add source)*
+- Vancomycin clearance equation (Matzke)
+- Renal dosing guideline for interval cutoffs
