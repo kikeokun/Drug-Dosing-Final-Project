@@ -42,7 +42,7 @@ Vancomycin is an antibiotic used for serious gram-positive infections such as MR
 4. Simulate a one-compartment model for each patient under each strategy, summing the contribution of every dose.
 5. Compute 24-hour AUC at steady state (and peak and trough concentrations) per patient and strategy, then classify exposure as Low, Target, or High. Steady state is found for each patient individually (~7 half-lives), so that slow-clearing patients are taken care of.
 6. Summarize the percent Low, Target, and High by strategy and subgroup (age, sex, BMI category, and renal function) with `sum_table()`.
-7. Run sensitivity analyses on clearance variability (`cv` = .1, .3, .5) and the target range window (standard 400-600 mg*h/L vs. narrow window 450-550 mg*h/L).
+7. Run sensitivity analyses on clearance variability (`cv` = .1, .3, .5) and the target range window (standard 400-600 mg * h/L vs. narrow window 450-550 mg * h/L).
 
 ### Model assumptions and simplifications
 
