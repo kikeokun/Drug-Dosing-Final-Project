@@ -143,10 +143,10 @@ sim_patient(cl = 4.35, vd = 56, dose = 1200, interval = 12)
 run_strategy <- function(virtual, strategy) {
   regimen <- dosing(strategy, virtual$wt, virtual$crcl)
   
-  virtual %>%
-    bind_cols(regimen) %>%
-    mutate(sim = pmap(list(cl, vd, dose, interval), sim_patient)) %>%
-    unnest(sim) %>%
+  virtual |> 
+    bind_cols(regimen) |> 
+    mutate(sim = pmap(list(cl, vd, dose, interval), sim_patient)) |> 
+    unnest(sim) |> 
     mutate(strategy = strategy,
            exposure = exposure(auc24))
 }
@@ -155,7 +155,7 @@ set.seed(1560)
 virtual <- virtual_coh(cohort2, n = 2000, cv = 0.3)
 
 test <- run_strategy(head(virtual, 20), "fixed")
-test %>% select(age, wt, crcl, dose, interval, auc24, exposure)
+test |>  select(age, wt, crcl, dose, interval, auc24, exposure)
 
 fixed <- run_strategy(virtual, "fixed")
 weight <- run_strategy(virtual, "weight")
@@ -167,14 +167,111 @@ dim(results)
 count(results, strategy, exposure) # identify the number of patients in each exposure group
 
 sum_table <- function(results, by) {
-  results %>%
-    count(strategy, across(all_of(by)), exposure) %>%
-    group_by(strategy, across(all_of(by))) %>%
-    mutate(pct = round(100 * n / sum(n), 1)) %>%
+  results |> 
+    count(strategy, across(all_of(by)), exposure) |> 
+    group_by(strategy, across(all_of(by))) |> 
+    mutate(pct = round(100 * n / sum(n), 1)) |> 
     ungroup()
 }
 
 sum_table(results, by = "renal_cat")
+
+# renal breakdown
+results <- results |>
+  mutate(
+    age_cat = cut(
+      age,
+      breaks = c(18, 30, 50, 70, Inf),
+      right = FALSE, # includes 18 in the first age band
+      labels = c("18-29", "30-49", "50-69", "70+")),
+   
+     renal_cat = factor(
+      renal_cat,
+      levels = c("Normal", "Mild", "Moderate", "Severe")
+    ))
+
+
+age_table   <- sum_table(results, by = "age_cat")
+sex_table   <- sum_table(results, by = "sex")
+bmi_table   <- sum_table(results, by = "bmi_cat")
+renal_table <- sum_table(results, by = "renal_cat")
+
+overall_table <- results |>
+  count(strategy, exposure) |>
+  group_by(strategy) |>
+  mutate(pct = round(100 * n / sum(n), 1)) |> # where pct is the percentage of 
+# patients within that strategy and subgroup
+
+  ungroup()
+
+overall_table
+
+# check that each table’s percentages sum to about 100%
+renal_table |>
+  group_by(strategy, renal_cat) |>
+  summarize(total_pct = sum(pct))
+
+# STEP 7: Sensitivity Analysis
+
+# One sensitivity check: see whether changing clearance and volume variability 
+# (cv) changes the results
+cv_values <- c(0.1, 0.3, 0.5)
+cv_results <- tibble() # to present them in a table to help us visualize
+
+for (cv_value in cv_values) {
+  set.seed(1560)
+  
+  virtual_cv <- virtual_coh(cohort2, n = 2000, cv = cv_value)
+  
+  run_one <- bind_rows(
+    run_strategy(virtual_cv, "fixed"),
+    run_strategy(virtual_cv, "weight"),
+    run_strategy(virtual_cv, "renal"))
+  
+  run_one$cv <- cv_value
+  cv_results <- bind_rows(cv_results, run_one)
+}
+
+# then summarize the results
+cv_summary <- cv_results |>
+  group_by(cv, strategy) |>
+  summarize(
+    pct_target = round(100 * mean(exposure == "Target"), 1),
+    pct_high = round(100 * mean(exposure == "High"), 1))
+
+# increased variability makes it harder to hit the target range; as cv increases
+# the percentage within the target range decrease
+# pct_high means above the upper target cutoff
+# pct_target is the amount of patients within the target range w/ variability
+
+cv_summary
+
+# testing the target window between 400-600
+window_results <- results |>
+  mutate(
+    exposure_narrow = case_when(
+      auc24 < 450 ~ "Low",
+      auc24 <= 550 ~ "Target",
+      TRUE ~ "High"
+    ))
+
+window_summary <- window_results |>
+  group_by(strategy) |>
+  summarize(
+    pct_target = round(100 * mean(exposure_narrow == "Target"), 1),
+    pct_high = round(100 * mean(exposure_narrow == "High"), 1))
+
+window_summary
+
+window_comparison <- results |>
+  group_by(strategy) |>
+  summarize(
+    target_400_600 = round(100 * mean(auc24 >= 400 & auc24 <= 600), 1),
+    high_400_600   = round(100 * mean(auc24 > 600), 1),
+    target_450_550 = round(100 * mean(auc24 >= 450 & auc24 <= 550), 1),
+    high_450_550   = round(100 * mean(auc24 > 550), 1))
+
+window_comparison
 
 # REMAINING TASKS:
 # Still have to finish steps 6&7; before I can make the tables, chart, and plot

@@ -108,8 +108,7 @@ user_cohort <- function() {
         crcl >= 60 ~ "Mild",
         crcl >= 30 ~ "Moderate",
         TRUE       ~ "Severe"
-      )
-    )
+      ))
 }
 
 cohort2 <- user_cohort()

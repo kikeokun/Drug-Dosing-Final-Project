@@ -27,6 +27,8 @@ results <- bind_rows(
   run_strategy(virtual, "weight"),
   run_strategy(virtual, "renal")
 )
+
+count(results, renal_cat)
 stopifnot(nrow(results) == 6000, !anyNA(results$auc24))
 
 message("All checks passed!")
