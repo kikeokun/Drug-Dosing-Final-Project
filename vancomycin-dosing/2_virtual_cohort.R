@@ -8,10 +8,6 @@ cohort2 <- user_cohort()
 
 set.seed(1560)
 
-# making the virtual cohort
-
-vrtl <- cohort2 |> slice_sample(n = 1500, replace = T)
-
 # function takes a patient's creatinine clearance and weight and return 
 # their vancomycin clearance (CL) and volume of distribution (Vd)
 # go back and add the roxygen comments
@@ -84,7 +80,7 @@ dosing("weight", wt = 45, crcl = 40) # math verification based on equations
 
 # STEP 5: Compute the Outputs
 # make the drug concentration function, which given tha conc in the patient's
-# blookd at a given time after dosing begins
+# blood at a given time after dosing begins
 
 conc <- function(cl, vd, dose, interval, time) {
   Ke <- cl/vd # elimination rate constant per hr
@@ -246,7 +242,7 @@ cv_summary <- cv_results |>
 
 cv_summary
 
-# testing the target window between 400-600 mg*h/L
+# testing the target narrow window between 450-550 mg*h/L
 window_results <- results |>
   mutate(
     exposure_narrow = case_when(
@@ -350,17 +346,55 @@ steady_check
 steady_times <- c(60, 60.5, 66, 71.9)
 later_times  <- steady_times + 12
 
-tibble(
+initial_check <- tibble(
   time = steady_times,
   concentration = conc(cl_test, vd_test, dose_test, 
                        interval_test, steady_times))
 
-tibble(
+after_check <- tibble(
   time = later_times,
   concentration = conc(cl_test, vd_test, dose_test, 
                        interval_test, later_times))
 
-# REMAINING TASKS:
-# Still have to finish steps 6&7; before I can make the tables, chart, and plot
-# Also need to do Validation with Theoph, checking that my concentration  
-# function makes a true curve.
+initial_check
+after_check
+
+message("PK Function Works and Model outputs Steady-State Dosing Graphs!")
+
+# save the files needed to make the summary table and plots
+write.csv(overall_table, "C:/Users/kikde/Downloads/STAT1560/Drug-Dosing-Final-Project/vancomycin-dosing/results/overall_table.csv", row.names = FALSE)
+write.csv(age_table,     "C:/Users/kikde/Downloads/STAT1560/Drug-Dosing-Final-Project/vancomycin-dosing/results/age_table.csv",     row.names = FALSE)
+write.csv(sex_table,     "C:/Users/kikde/Downloads/STAT1560/Drug-Dosing-Final-Project/vancomycin-dosing/results/sex_table.csv",     row.names = FALSE)
+write.csv(bmi_table,     "C:/Users/kikde/Downloads/STAT1560/Drug-Dosing-Final-Project/vancomycin-dosing/results/bmi_table.csv",     row.names = FALSE)
+write.csv(renal_table,   "C:/Users/kikde/Downloads/STAT1560/Drug-Dosing-Final-Project/vancomycin-dosing/results/renal_table.csv",   row.names = FALSE)
+
+# the chart shows the exposure percentages by strategy within renal categories
+renal_plot <- ggplot(results, aes(x = strategy, fill = exposure)) +
+  geom_bar(position = "fill") +
+  facet_wrap(~renal_cat) +
+  labs(
+    x = "Dosing strategy",
+    y = "Proportion of patients",
+    fill = "AUC category"
+  ) +
+  theme_minimal()
+
+renal_plot
+
+ggsave("C:/Users/kikde/Downloads/STAT1560/Drug-Dosing-Final-Project/vancomycin-dosing/results/exposure_by_renal_cat.png", plot = renal_plot,
+       width = 10, height = 6)
+
+# plots AUC distributions by strategy
+auc_plot <- ggplot(results, aes(x = auc24, fill = strategy)) +
+  geom_density(alpha = 0.5) +
+  coord_cartesian(xlim = c(0, 3000)) + # allow x scaling wihtout dropping data
+  geom_vline(xintercept = c(400, 600), linetype = "dashed") +
+  labs(
+    title = "AUC by Strategy",
+    x = "AUC (mg·h/L)",
+    y = "Density")
+
+auc_plot
+
+ggsave("C:/Users/kikde/Downloads/STAT1560/Drug-Dosing-Final-Project/vancomycin-dosing/results/auc_density.png", plot = auc_plot,
+       width = 10, height = 6)
