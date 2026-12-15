@@ -28,8 +28,8 @@ Vancomycin is an antibiotic used for serious gram-positive infections such as MR
   - `BMX_L`: body measures (weight, height, BMI)
   - `BIOPRO_L`: standard biochemistry (serum creatinine)
 - **Cohort:** adults (age 18 and older) with complete data for all variables above
-- **Validation:** R's built-in `Theoph` dataset (theophylline concentration over time), used to check that the concentration function produces a true concentration curve
-- **PK parameters:** taken from published population models and equations (see Methods and References)
+- **PK parameters:** taken from published population models and equations (see Methods and References below)
+- **No data files stored in repository:** NHANES tables are downloaded from the CDC each time code runs
 
 ## Methods
 
@@ -37,21 +37,36 @@ Vancomycin is an antibiotic used for serious gram-positive infections such as MR
 2. Derive covariates:
    - BMI category (Underweight, Normal, Overweight, Obese) with `case_when()`
    - Creatinine clearance (CrCl) using the Cockcroft-Gault equation, using actual body weight
-   - Renal function category (Normal, Mild, Moderate, Severe) based on CrCl
+   - Renal function category from CrCl: Normal (>= 90 mL/min), Mild (60 to 89), Moderate (30 to 59), Severe(< 30)
 3. Build a virtual cohort by resampling NHANES rows and adding log-normal random variability to clearance and volume of distribution.
 4. Simulate a one-compartment model for each patient under each strategy, summing the contribution of every dose.
-5. Compute 24-hour AUC at steady state (and peak and trough concentrations) per patient and strategy, then classify exposure as Low, Target, or High.
-6. Summarize the percent Low, Target, and High by strategy and subgroup with `group_by()` and `summarize()`.
-7. Run sensitivity analyses on clearance variability and the target range window.
+5. Compute 24-hour AUC at steady state (and peak and trough concentrations) per patient and strategy, then classify exposure as Low, Target, or High. Steady state is found for each patient individually (~7 half-lives), so that slow-clearing patients are taken care of.
+6. Summarize the percent Low, Target, and High by strategy and subgroup (age, sex, BMI category, and renal function) with `sum_table()`.
+7. Run sensitivity analyses on clearance variability (`cv` = .1, .3, .5) and the target range window (standard 400-600 mg*h/L vs. narrow window 450-550 mg*h/L).
 
 ### Model assumptions and simplifications
 
-- One-compartment model; each dose is treated as an instantaneous injection (no infusion time).
-- Clearance from CrCl: `CL (mL/min) = 0.689 * CrCl + 3.66`, converted to L/h. Volume of distribution: `0.7 L/kg * weight`. *(Confirm these against the published source before reporting.)*
-- Random variability is log-normal with mean 1 and coefficient of variation `cv` (default 0.3).
-- Renal-adjusted intervals: 12 h if CrCl >= 90, 24 h if CrCl is 50-89, 48 h otherwise. *(Placeholder cutoffs; replace with a published dosing guideline.)*
+- For Vancomycin, I assume a one-compartment model; each dose is treated as an instantaneous injection with no infusion time.
+- Clearance from CrCl: `CL (mL/min) = 0.689 * CrCl + 3.66`, converted to L/h. Volume of distribution: `0.7 L/kg * weight`.
+- Random variability is log-normal with mean 1 and coefficient of variation `cv` (default 0.3), applied independently to clearance and volume.
+- Renal-adjusted intervals: 12 h if CrCl >= 90, 24 h if CrCl is 50-89, 48 h otherwise. These cutoffs are estimates and don't match the renal category boundaries above, so some categories contain patients on different intervals.
 - Survey weights from NHANES are not used, so results describe the virtual population and are not nationally representative.
 - Cockcroft-Gault with actual body weight can overestimate kidney function in obese patients.
+
+## Project structure
+
+```
+vancomycin-dosing/
+├── README.md
+├── 1_cohort.R            # user_cohort(): NHANES download, cleaning, covariates
+├── 2_virtual_cohort.R    # PK and dosing functions, simulation, summaries,
+│                         # sensitivity analysis, plots
+├── 3_checks.R            # tests for the functions and the full pipeline
+└── results/              # output tables and figures (created by the scripts)
+```
+
+No data files are stored in this repo. NHANES tables are downloaded from the
+CDC each run, so an internet connection is require
 
 ## Functions
 
@@ -64,7 +79,9 @@ Vancomycin is an antibiotic used for serious gram-positive infections such as MR
 | `conc(cl, vd, dose, interval, time)` | Concentration over time, summing the contribution of every dose |
 | `auc(conc, time)` | Area under the curve by the trapezoidal rule |
 | `exposure(auc, low, high)` | Classifies AUC as Low, Target, or High |
-| `sum_table(results, by)` | Summary table of exposure percentages by group *(not yet written)* |
+| `sim_patient(cl, vd, dose, interval)` | Simulates one patient at steady state, returns 24-hr AUC, peak, and trough |
+| `run_strategy(virtual, strategy)` | Applies a dosing strategy to every virtual patient and classifies its exposure |
+| `sum_table(results, by)` | Summary table of exposure percentages by group and subgroup |
 
 ## Planned outputs
 
@@ -72,25 +89,34 @@ Vancomycin is an antibiotic used for serious gram-positive infections such as MR
 - A bar chart of exposure category by strategy, grouped by renal function
 - A density plot of AUC by strategy with the therapeutic window marked
 
-## Project structure (still working)
+## Checks
 
-```
-vancomycin-dosing/
-├── README.md
-├── 01_cohort.R            # user_cohort(): data download, cleaning, covariates
-├── 02_virtual_cohort.R    # PK and dosing functions, virtual cohort
-└── data/                  # (if any local files are used)
-```
+Run `source("3_checks.R")`. It stops with an error if any check fails and prints "All checks passed!" otherwise. It verifies that:
 
-An internet connection is needed the first time, because NHANES tables are downloaded from the CDC. Scripts use `set.seed()` so random results are reproducible.
+* the cohort has only adults and no missing values
+* the virtual cohort has the requested number of patients, and all clearances and volumes are positive
+* simulated 24-hour AUC matches the analytic answer (daily dose / clearance) within 1%
+* the trough concentration is below the peak
+* `exposure()` labels Low, Target, and High correctly
+* `dosing()` returns the expected interval for a renal-impaired patient
+* the full results contain 6,000 rows (2,000 patients x 3 strategies) with no missing AUC
 
-## Status
+### Validation of the concentration model
 
-Work in progress. The cohort, PK parameter, virtual cohort, dosing, concentration, AUC, and exposure functions are written and tested on example patients. 
-Still to do: full simulation across all patients and strategies, steady-state handling for patients with very low clearance, `Theoph` validation, summary tables and plots, and sensitivity analysis.
+R's built-in `Theoph` dataset was initially considered, but it records oral theophylline and this model is intravenous with no absorption phase, so it is not a representative comparison. Instead, `2_virtual_cohort.R` includes plots and tables showing that the model behaves as expected:
+
+* concentrations jump after each dose and decline between doses
+* repeated doses approach a repeating steady-state pattern
+* concentrations at the same point in consecutive dosing intervals converge
+
+## Limitations
+* Instantaneous dosing; real vancomycin is infused over 1 to 2 hours.
+* Cockcroft-Gault with actual body weight can overestimate clearance in obese patients.
+* Volume of distribution is scaled by weight only.
+* Renal dosing cutoffs are estimated, not taken from a clinical guideline.
+* Results come from a simulation and are not clinical dosing advice.
 
 ## References
-# working on them
 
 - NHANES, National Center for Health Statistics, CDC. https://wwwn.cdc.gov/nchs/nhanes
 - Paul, A. *Mastering Health Data Science Using R.* https://alicepaul.github.io/health-data-science-using-r/
