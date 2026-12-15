@@ -246,7 +246,7 @@ cv_summary <- cv_results |>
 
 cv_summary
 
-# testing the target window between 400-600
+# testing the target window between 400-600 mg*h/L
 window_results <- results |>
   mutate(
     exposure_narrow = case_when(
@@ -263,6 +263,7 @@ window_summary <- window_results |>
 
 window_summary
 
+# compares the target to the window sensivity
 window_comparison <- results |>
   group_by(strategy) |>
   summarize(
@@ -272,6 +273,92 @@ window_comparison <- results |>
     high_450_550   = round(100 * mean(auc24 > 550), 1))
 
 window_comparison
+
+
+# VALIDATION MODEL: Not using Theophylline given that there is no oral 
+# absorption included in my simulation
+# PK Function functionality: concentrations rise after doses, decline between 
+# doses, and approach a repeating steady-state pattern
+# expected concentration curve after one dose
+cl_test <- 4.35
+vd_test <- 56
+dose_test <- 1200
+interval_test <- 12
+
+time_test <- seq(0, 12, by = 0.1)
+# spikes at hour 12 where the next dose is administered
+
+conc_test <- conc(
+  cl = cl_test,
+  vd = vd_test,
+  dose = dose_test,
+  interval = interval_test,
+  time = time_test)
+
+curve_data <- tibble(
+  time = time_test,
+  concentration = conc_test)
+
+ggplot(curve_data, aes(x = time, y = concentration)) +
+  geom_line() +
+  labs(
+    title = "Concentration after One Dose",
+    x = "Time (hours)",
+    y = "Concentration (mg/L)"
+  ) + theme_minimal()
+
+# the curve rises and falls with repeated doses
+time_repeat <- seq(0, 72, by = 0.1)
+
+conc_repeat <- conc(
+  cl = cl_test,
+  vd = vd_test,
+  dose = dose_test,
+  interval = interval_test,
+  time = time_repeat)
+
+repeat_data <- tibble(
+  time = time_repeat,
+  concentration = conc_repeat)
+
+ggplot(repeat_data, aes(x = time, y = concentration)) +
+  geom_line() +
+  labs(
+    title = "Concentration after Repeated Doses",
+    x = "Time (hours)",
+    y = "Concentration (mg/L)"
+  ) + theme_minimal()
+
+# check that the concentrations at the same point after each dose get 
+# closer together as the model approaches steady state
+steady_times <- c(48, 60, 72)
+
+steady_check <- tibble(
+  time = steady_times,
+  concentration = conc(
+    cl = cl_test,
+    vd = vd_test,
+    dose = dose_test,
+    interval = interval_test,
+    time = steady_times
+  ))
+
+steady_check
+
+# Check to compare the concentration over the same 12 hour period at 
+# different points on the curve
+steady_times <- c(60, 60.5, 66, 71.9)
+later_times  <- steady_times + 12
+
+tibble(
+  time = steady_times,
+  concentration = conc(cl_test, vd_test, dose_test, 
+                       interval_test, steady_times))
+
+tibble(
+  time = later_times,
+  concentration = conc(cl_test, vd_test, dose_test, 
+                       interval_test, later_times))
 
 # REMAINING TASKS:
 # Still have to finish steps 6&7; before I can make the tables, chart, and plot
