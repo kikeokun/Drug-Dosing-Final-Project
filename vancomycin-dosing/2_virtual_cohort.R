@@ -4,6 +4,38 @@ library(nhanesA)
 # runs everything for Step 1
 source("C:/Users/kikde/Downloads/STAT1560/Drug-Dosing-Final-Project/vancomycin-dosing/1_cohort.R")
 
+# user_cohort() is a function, a named bundle of code you can run with one 
+# short command instead of re-typing everything
+
+user_cohort <- function() {
+  demo <- nhanes("DEMO_L") |> select(SEQN, RIDAGEYR, RIAGENDR)
+  bodmx  <- nhanes("BMX_L")   |>  select(SEQN, BMXWT, BMXHT, BMXBMI)
+  biochem  <- nhanes("BIOPRO_L") |> select(SEQN, LBXSCR)
+  
+  demo |>
+    inner_join(bodmx, by = "SEQN") |>
+    inner_join(biochem, by = "SEQN") |>
+    rename(id = SEQN, age = RIDAGEYR, sex = RIAGENDR,
+           wt = BMXWT, ht = BMXHT, bmi = BMXBMI, scr = LBXSCR) |>
+    filter(age >= 18) |>
+    drop_na() |>
+    mutate(
+      bmi_cat = case_when(
+        bmi < 18.5 ~ "Underweight",
+        bmi < 25   ~ "Normal",
+        bmi < 30   ~ "Overweight",
+        TRUE       ~ "Obese"
+      ),
+      crcl = ((140 - age) * wt) / (72 * scr),
+      crcl = if_else(sex == "Female", crcl * 0.85, crcl),
+      renal_cat = case_when(
+        crcl >= 90 ~ "Normal",
+        crcl >= 60 ~ "Mild",
+        crcl >= 30 ~ "Moderate",
+        TRUE       ~ "Severe"
+      ))
+}
+
 cohort2 <- user_cohort()
 
 set.seed(1560)
