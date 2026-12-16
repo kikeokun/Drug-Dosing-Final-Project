@@ -2,7 +2,7 @@ library(tidyverse)
 library(nhanesA)
 
 # runs everything for Step 1
-source("C:/Users/kikde/Downloads/STAT1560/Drug-Dosing-Final-Project/vancomycin-dosing/1_cohort.R")
+source("C:/Users/kikde/Downloads/STAT1560/Drug-Dosing-Final-Project/vancomycin-dosing/cohort_analysis.R")
 
 # user_cohort() is a function, a named bundle of code you can run with one 
 # short command instead of re-typing everything

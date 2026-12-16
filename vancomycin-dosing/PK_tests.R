@@ -1,4 +1,4 @@
-source("C:/Users/kikde/Downloads/STAT1560/Drug-Dosing-Final-Project/vancomycin-dosing/2_virtual_cohort.R")
+source("C:/Users/kikde/Downloads/STAT1560/Drug-Dosing-Final-Project/vancomycin-dosing/PK_fuctions.R")
 
 # Cohort
 cohort2 <- user_cohort()
