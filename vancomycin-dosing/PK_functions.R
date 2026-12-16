@@ -13,6 +13,18 @@ source("C:/Users/kikde/Downloads/STAT1560/Drug-Dosing-Final-Project/vancomycin-d
 
 # user_cohort() is a function, a named bundle of code you can run with one 
 # short command instead of re-typing everything
+#' Create a Clean Adult NHANES Cohort
+#'
+#' Downloads demographic (DEMO_L), body measurement(BMX_L), and laboratory data 
+#' (BIOPRO_L) from NHANES,joins them by participant ID, keeps adults with 
+#' complete data, and derives BMI category and creatinine clearance.
+#'
+#' @return A data frame of adult participants with demographic, body
+#'   measurement, creatinine, BMI category, creatinine clearance, and renal
+#'   category columns.
+#'
+#' @examples
+#' cohort <- user_cohort()
 user_cohort <- function() {
   demo <- nhanes("DEMO_L") |> select(SEQN, RIDAGEYR, RIAGENDR)
   bodmx  <- nhanes("BMX_L")   |>  select(SEQN, BMXWT, BMXHT, BMXBMI)
@@ -139,6 +151,7 @@ dosing <- function(strategy, wt, crcl) {
 }
 
 # STEP 5: Compute the Outputs
+
 # making the drug concentration function, which gives the conc in the patient's
 # blood at a given time after dosing begins
 #' Calculate Drug Concentration Over Time
@@ -273,8 +286,11 @@ weight <- run_strategy(virtual, "weight")
 renal  <- run_strategy(virtual, "renal")
 
 results <- bind_rows(fixed, weight, renal)
-count(results, strategy, exposure) # identify the number of patients in each exposure group
+count(results, strategy, exposure) # identify the number of patients in 
+# each exposure group
 
+# STEP 6: Summarize to determine percent below, within, and above target by 
+# subgroup and strategy
 
 #' Summarize Exposure by Strategy and Subgroup
 #'
