@@ -45,6 +45,9 @@ t <- seq(120, 144, by = 0.1) # assumes SS; would fail in poor kidney fn patients
 c_test <- conc(cl = 4.35, vd = 56, dose = 1200, interval = 12, time = t)
 auc(c_test, t)
 
+# 2f) exposure function
+exposure(c(300, 500, 700))
+
 # 3) tests that concentration starts at dose / volume and falls before the next dose
 conc_check <- conc(
   cl = 4.35,
