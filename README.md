@@ -91,7 +91,7 @@ CDC each run, so an internet connection is require
 
 ## Checks
 
-Run `source("3_checks.R")`. It stops with an error if any check fails and prints "All checks passed!" otherwise. It verifies that:
+Run `source("PK_tests.R")`. It stops with an error if any check fails and prints "All checks passed!" otherwise. It verifies that:
 
 * the cohort has only adults and no missing values
 * the virtual cohort has the requested number of patients, and all clearances and volumes are positive
@@ -103,7 +103,7 @@ Run `source("3_checks.R")`. It stops with an error if any check fails and prints
 
 ### Validation of the concentration model
 
-R's built-in `Theoph` dataset was initially considered, but it records oral theophylline and this model is intravenous with no absorption phase, so it is not a representative comparison. Instead, `2_virtual_cohort.R` includes plots and tables showing that the model behaves as expected:
+R's built-in `Theoph` dataset was initially considered, but it records oral theophylline and this model is intravenous with no absorption phase, so it is not a representative comparison. Instead, `PK_functions.R` includes plots and tables showing that the model behaves as expected:
 
 * concentrations jump after each dose and decline between doses
 * repeated doses approach a repeating steady-state pattern
