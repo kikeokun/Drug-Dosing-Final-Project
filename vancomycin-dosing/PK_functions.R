@@ -4,9 +4,11 @@ library(nhanesA)
 # runs everything for Step 1
 source("C:/Users/kikde/Downloads/STAT1560/Drug-Dosing-Final-Project/vancomycin-dosing/cohort_analysis.R")
 
+# STEP 2: Derive covariates: BMI category using `case_when` and creatinine
+# clearance using `mutate`
+
 # user_cohort() is a function, a named bundle of code you can run with one 
 # short command instead of re-typing everything
-
 user_cohort <- function() {
   demo <- nhanes("DEMO_L") |> select(SEQN, RIDAGEYR, RIAGENDR)
   bodmx  <- nhanes("BMX_L")   |>  select(SEQN, BMXWT, BMXHT, BMXBMI)
@@ -18,7 +20,7 @@ user_cohort <- function() {
     rename(id = SEQN, age = RIDAGEYR, sex = RIAGENDR,
            wt = BMXWT, ht = BMXHT, bmi = BMXBMI, scr = LBXSCR) |>
     filter(age >= 18) |>
-    drop_na() |>
+    drop_na() |> # very important to ensure that NAs are fully removed
     mutate(
       bmi_cat = case_when(
         bmi < 18.5 ~ "Underweight",
@@ -40,12 +42,22 @@ cohort2 <- user_cohort()
 
 set.seed(1560)
 
-# function takes a patient's creatinine clearance and weight and return 
-# their vancomycin clearance (CL) and volume of distribution (Vd)
-# go back and add the roxygen comments
-
 # STEP 3: Build virtual patient cohort by resampling NHANES roaw and adding
 # random variability to Vd and clearance
+
+#' Calculate Vancomycin Clearance and Volume
+#'
+#' Calculates clearance from creatinine clearance and volume of distribution
+#' from body weight.
+#'
+#' @param crcl Creatinine clearance in mL/min.
+#' @param wt Body weight in kg.
+#'
+#' @return A tibble with clearance (`cl`, L/hr) and volume of distribution
+#'   (`vd`, L).
+#'
+#' @examples
+#' pk_parameters(crcl = 100, wt = 80)
 pk_parameters <- function(crcl, wt) {
   cl_ml_min <- .689 * crcl + 3.66 # clearance in mL/min
   cl <- cl_ml_min * 60 / 1000 # coversion to L/hr
@@ -57,10 +69,25 @@ pk_parameters <- function(crcl, wt) {
 # creatinine clearance: Standard Linear Regression (Matzke / Classic PK Model)
 # volume uses .7 L/kg: standard population estimate for volume of distribution
 
-# testing on an average patient
+# testing on an average patient (brief check)
 pk_parameters(crcl = 100, wt = 80)
 
 # making sure two patients with identical clearance aren't mistaken
+#' Create a Virtual Patient Cohort
+#'
+#' Resamples patients from a cohort and adds random variability to clearance
+#' and volume of distribution.
+#'
+#' @param cohort A data frame containing patient characteristics, including
+#'   creatinine clearance (`crcl`) and weight (`wt`).
+#' @param n Number of virtual patients to create.
+#' @param cv Coefficient of variation for clearance and volume variability.
+#'
+#' @return A data frame with `n` sampled patients and simulated `cl` and `vd`
+#'   columns.
+#'
+#' @examples
+#' virtual_coh(cohort, n = 100, cv = 0.3)
 virtual_coh <- function(cohort, n, cv = 0.3) { # cv = .3 is 30% variability
   sdlog <- sqrt(log(1 + cv^2)) # done so variability doesn't shift typical vals
   
@@ -81,13 +108,24 @@ virtual_coh <- function(cohort, n, cv = 0.3) { # cv = .3 is 30% variability
 # test the virtual cohort
 set.seed(1560)
 virtual <- virtual_coh(cohort2, n = 2000, cv = .3)
-summary(virtual$cl)
+summary(virtual$cl) # statistical overview of clearance with vrtl cohort
 
 # STEP 4: Simulate the one-compartment model for each patient under each
 # dosing strategy
 
-# make a dosing() function that take the strategy name and reurns the dose and
-# interval for each patient
+#' Choose a Vancomycin Dosing Regimen
+#'
+#' Returns a dose and dosing interval for each patient under the selected
+#' strategy.
+#'
+#' @param strategy Dosing strategy: `"fixed"`, `"weight"`, or `"renal"`.
+#' @param wt Patient body weight in kg. Can be a vector.
+#' @param crcl Patient creatinine clearance in mL/min. Can be a vector.
+#'
+#' @return A tibble with `dose` (mg) and `interval` (hours) for each patient.
+#'
+#' @examples
+#' dosing("renal", wt = c(80, 60), crcl = c(100, 40))
 dosing <- function(strategy, wt, crcl) {
   if(strategy == "fixed") {
     dose <- rep(1000, length(wt))
