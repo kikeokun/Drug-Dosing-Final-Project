@@ -151,41 +151,12 @@ ggplot(repeat_data, aes(x = time, y = concentration)) +
     y = "Concentration (mg/L)"
   ) + theme_minimal()
 
-# check that the concentrations at the same point after each dose get 
-# closer together as the model approaches steady state
-steady_times <- c(48, 60, 72)
-
-steady_check <- tibble(
-  time = steady_times,
-  concentration = conc(
-    cl = cl_test,
-    vd = vd_test,
-    dose = dose_test,
-    interval = interval_test,
-    time = steady_times
-  ))
-
-steady_check
-
-# Check to compare the concentration over the same 12 hour period at 
-# different points on the curve
-steady_times <- c(60, 60.5, 66, 71.9)
-later_times  <- steady_times + 12
-
-initial_check <- tibble(
-  time = steady_times,
-  concentration = conc(cl_test, vd_test, dose_test, 
-                       interval_test, steady_times))
-
-after_check <- tibble(
-  time = later_times,
-  concentration = conc(cl_test, vd_test, dose_test, 
-                       interval_test, later_times))
-
-initial_check
-after_check
-
 message("PK Function Works and Model outputs Steady-State Dosing Graphs!")
+
+# Expected Outputs: 
+# - table displaying the low, target, and high %ages by strategy and subgroup
+# - bar chart of the exposure category by strategy, grouped by kidney function
+# - density plot of AUC by strategy with the 400-600 labeled
 
 # save the files needed to make the summary table and plots
 write.csv(overall_table, "C:/Users/kikde/Downloads/STAT1560/Drug-Dosing-Final-Project/vancomycin-dosing/results/overall_table.csv", row.names = FALSE)
@@ -207,8 +178,9 @@ renal_plot <- ggplot(results, aes(x = strategy, fill = exposure)) +
 
 renal_plot
 
+# included ggsave so that I could save the file and enter into repo
 ggsave("C:/Users/kikde/Downloads/STAT1560/Drug-Dosing-Final-Project/vancomycin-dosing/results/exposure_by_renal_cat.png", plot = renal_plot,
-       width = 10, height = 6)
+       width = 10, height = 6) #used to standardize the image size
 
 # plots AUC distributions by strategy
 auc_plot <- ggplot(results, aes(x = auc24, fill = strategy)) +

@@ -275,7 +275,7 @@ run_strategy <- function(virtual, strategy) {
            exposure = exposure(auc24))
 }
 
-set.seed(1560)
+set.seed(1560) # for reproducibility
 virtual <- virtual_coh(cohort2, n = 2000, cv = 0.3)
 
 test <- run_strategy(head(virtual, 20), "fixed")

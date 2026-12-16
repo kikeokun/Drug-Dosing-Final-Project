@@ -15,6 +15,7 @@ library(nhanesA)
 # LBXSCR: Serum Creatinine (mg/dL)
 
 # STEP 1: Clean and create complete adult data
+
 # pull survey data from august 2021-2023
 demo <- nhanes("DEMO_L") # makes table of the demographic information
 c("SEQN", "RIDAGEYR", "RIAGENDR") %in% names(demo) # checks for age and sex
