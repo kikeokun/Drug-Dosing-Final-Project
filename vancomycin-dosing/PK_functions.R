@@ -1,13 +1,6 @@
 library(tidyverse)
 library(nhanesA)
 
-# runs everything for Step 1
-source("C:/Users/kikde/Downloads/STAT1560/Drug-Dosing-Final-Project/vancomycin-dosing/cohort_prep.R")
-# i tried to remove the absolute path, but then I get the error that my file
-# can't open. 
-# Should run as: source("vancomycin-dosing/cohort_prep.R")
-
-
 # STEP 2: Derive covariates: BMI category using `case_when` and creatinine
 # clearance using `mutate`
 
