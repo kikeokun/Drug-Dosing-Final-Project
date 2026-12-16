@@ -1,4 +1,4 @@
-source("C:/Users/kikde/Downloads/STAT1560/Drug-Dosing-Final-Project/vancomycin-dosing/PK_fuctions.R")
+source("C:/Users/kikde/Downloads/STAT1560/Drug-Dosing-Final-Project/vancomycin-dosing/PK_functions.R")
 
 # Cohort
 cohort2 <- user_cohort()
@@ -9,7 +9,7 @@ set.seed(1560)
 virtual <- virtual_coh(cohort2, n = 2000, cv = 0.3)
 stopifnot(nrow(virtual) == 2000, all(virtual$cl > 0), all(virtual$vd > 0))
 
-# Known-answer tests
+# Known-answer tests for a simulated patient
 # these are combined tests from my functions, but included here for clarity
 
 expected_auc <- 2400 / 4.35   # daily dose / clearance
@@ -21,14 +21,41 @@ stopifnot(sim$trough < sim$peak)
 stopifnot(as.character(exposure(c(300, 500, 700))) == c("Low", "Target", "High"))
 stopifnot(dosing("renal", wt = 80, crcl = 40)$interval == 48)
 
-# Full results
+# concentration starts at dose / volume and falls before the next dose
+conc_check <- conc(
+  cl = 4.35,
+  vd = 56,
+  dose = 1200,
+  interval = 12,
+  time = c(0, 6, 11.9)
+)
+
+stopifnot(
+  abs(conc_check[1] - 1200 / 56) < 0.001,
+  conc_check[1] > conc_check[2],
+  conc_check[2] > conc_check[3]
+)
+
+# renal dosing uses the expected intervals and weight-based dose
+regimen_check <- dosing(
+  strategy = "renal",
+  wt = c(80, 80, 80),
+  crcl = c(100, 70, 40)
+)
+
+stopifnot(
+  all(regimen_check$dose == 1200),
+  all(regimen_check$interval == c(12, 24, 48))
+)
+
+# check that the functions work across all 2000 patients and 3 strategies
 results <- bind_rows(
   run_strategy(virtual, "fixed"),
   run_strategy(virtual, "weight"),
   run_strategy(virtual, "renal")
 )
 
-count(results, renal_cat)
+count(results, renal_cat) # visual check of the category distributions
 stopifnot(nrow(results) == 6000, !anyNA(results$auc24))
 
 message("All checks passed!")
