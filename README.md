@@ -58,10 +58,10 @@ Vancomycin is an antibiotic used for serious gram-positive infections such as MR
 ```
 vancomycin-dosing/
 ├── README.md
-├── 1_cohort.R            # user_cohort(): NHANES download, cleaning, covariates
-├── 2_virtual_cohort.R    # PK and dosing functions, simulation, summaries,
+├── cohort_anaylsis.R     # NHANES download, cleaning, covariates
+├── PK_functions.R        # PK and dosing functions, simulation, summaries,
 │                         # sensitivity analysis, plots
-├── 3_checks.R            # tests for the functions and the full pipeline
+├── PK_tests.R            # tests for the functions and the full pipeline
 └── results/              # output tables and figures (created by the scripts)
 ```
 
